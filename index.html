@@ -1,0 +1,1673 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MY WORKSPACE - ระบบวางแผน Sprint และติดตามงานส่วนตัว</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Noto Sans Thai & Prompt -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700&family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Noto Sans Thai', sans-serif;
+            background-color: #F8FAFC;
+            color: #0F172A;
+            overflow-x: hidden;
+        }
+        .font-heading {
+            font-family: 'Prompt', sans-serif;
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #CBD5E1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94A3B8;
+        }
+
+        /* Personal AI Emerald-Champagne Orbit Sphere */
+        @keyframes spinSlow {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        @keyframes pulseEmeraldGlow {
+            0%, 100% { box-shadow: 0 0 22px rgba(6, 78, 59, 0.22), inset 0 0 14px rgba(217, 119, 6, 0.18); }
+            50% { box-shadow: 0 0 34px rgba(16, 185, 129, 0.35), inset 0 0 20px rgba(245, 158, 11, 0.28); }
+        }
+        .ai-sphere {
+            background: radial-gradient(circle at 30% 30%, #ffffff, #ecfdf5 48%, #d1fae5 82%, #fef3c7 100%);
+            animation: pulseEmeraldGlow 4s infinite ease-in-out;
+            position: relative;
+        }
+        .ai-sphere-dots {
+            background-image: radial-gradient(#065f46 1.25px, transparent 1.25px), radial-gradient(#d97706 1.25px, transparent 1.25px);
+            background-size: 10px 10px;
+            background-position: 0 0, 5px 5px;
+            animation: spinSlow 26s linear infinite;
+            opacity: 0.4;
+        }
+
+        /* Card & Drag Interactions */
+        .task-card {
+            transition: transform 0.18s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.18s ease, border-color 0.18s ease;
+        }
+        .task-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px -5px rgba(6, 78, 59, 0.08), 0 4px 10px -3px rgba(15, 23, 42, 0.04);
+        }
+        .task-card.dragging {
+            opacity: 0.5;
+            transform: scale(0.98);
+            border: 2px dashed #059669;
+        }
+        .kanban-col.drag-over {
+            background-color: #ECFDF5;
+            border-color: #10B981;
+        }
+
+        /* AI Highlight Animation */
+        @keyframes aiEmeraldFlash {
+            0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.65); border-color: #059669; transform: scale(1.015); }
+            70% { box-shadow: 0 0 0 10px rgba(16, 185, 129, 0); border-color: #D97706; transform: scale(1); }
+            100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+        }
+        .ai-updated {
+            animation: aiEmeraldFlash 1.5s ease-out;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Top Navigation Bar (Deep Emerald #064E3B & Champagne Gold #F59E0B) -->
+    <header class="bg-[#064E3B] text-white sticky top-0 z-30 border-b border-emerald-900/80 shadow-md">
+        <div class="max-w-[1600px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+            <!-- Brand & Personal Workspace Title -->
+            <div class="flex items-center gap-3 shrink-0">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 via-teal-600 to-amber-400 flex items-center justify-center shadow-lg shadow-emerald-950/40 border border-amber-300/30">
+                    <i data-lucide="compass" class="w-5 h-5 text-white"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="font-heading font-bold text-base sm:text-lg tracking-tight text-white">MY <span class="text-[#FCD34D]">WORKSPACE</span></span>
+                        <span class="hidden md:inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-emerald-900/90 text-amber-300 border border-amber-400/30">Personal Sprint</span>
+                    </div>
+                    <p class="text-[11px] text-emerald-200/80 hidden sm:block">กระดานวางแผนและติดตามงานส่วนตัว</p>
+                </div>
+            </div>
+
+            <!-- Navigation Tabs -->
+            <nav class="flex items-center bg-emerald-950/60 p-1 rounded-xl border border-emerald-800/80 overflow-x-auto max-w-full">
+                <button onclick="switchTab('board')" id="tab-board" class="nav-tab flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all bg-[#F59E0B] text-slate-950 shadow-sm whitespace-nowrap">
+                    <i data-lucide="kanban" class="w-4 h-4"></i>
+                    <span>บอร์ดงาน (Kanban)</span>
+                </button>
+                <button onclick="switchTab('focus')" id="tab-focus" class="nav-tab flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-emerald-100/80 hover:text-white transition-all whitespace-nowrap">
+                    <i data-lucide="target" class="w-4 h-4"></i>
+                    <span>โฟกัสวันนี้ (Today)</span>
+                </button>
+                <button onclick="switchTab('timeline')" id="tab-timeline" class="nav-tab flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-emerald-100/80 hover:text-white transition-all whitespace-nowrap">
+                    <i data-lucide="calendar-range" class="w-4 h-4"></i>
+                    <span>ไทม์ไลน์</span>
+                </button>
+                <button onclick="switchTab('stats')" id="tab-stats" class="nav-tab flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-emerald-100/80 hover:text-white transition-all whitespace-nowrap">
+                    <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+                    <span>สรุปความคืบหน้า</span>
+                </button>
+            </nav>
+
+            <!-- Right Action: + เพิ่มงานใหม่ -->
+            <div class="flex items-center gap-2 shrink-0">
+                <button onclick="openTaskModal()" class="flex items-center gap-1.5 bg-gradient-to-r from-[#F59E0B] to-amber-500 hover:from-amber-400 hover:to-amber-500 text-slate-950 px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all shadow-md shadow-emerald-950/30 active:scale-95 whitespace-nowrap">
+                    <i data-lucide="plus" class="w-4 h-4 stroke-[2.5]"></i>
+                    <span class="hidden sm:inline">เพิ่มงานใหม่</span>
+                    <span class="sm:hidden">เพิ่มงาน</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
+
+        <!-- ==================== PERSONAL AI COPILOT BAR (Always accessible on Board & Focus) ==================== -->
+        <section id="copilot-section" class="bg-white rounded-2xl border border-emerald-900/10 shadow-sm p-4 sm:p-5 relative overflow-hidden">
+            <!-- Decorative Glow -->
+            <div class="absolute -top-10 -right-10 w-72 h-72 bg-gradient-to-bl from-emerald-100/70 via-amber-50/50 to-transparent rounded-full blur-2xl pointer-events-none"></div>
+
+            <div class="flex flex-col lg:flex-row items-start lg:items-center gap-5 relative z-10">
+                <!-- Left: Glowing AI Sphere -->
+                <div class="flex items-center gap-4 shrink-0">
+                    <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-full ai-sphere flex items-center justify-center border border-emerald-200/90 shadow-inner overflow-hidden shrink-0">
+                        <div class="w-14 h-14 rounded-full ai-sphere-dots"></div>
+                        <i data-lucide="sparkles" class="w-6 h-6 text-[#064E3B] absolute"></i>
+                    </div>
+                    <div class="lg:hidden">
+                        <div class="flex items-center gap-2">
+                            <h2 class="font-heading font-bold text-[#064E3B] text-base">Personal AI Copilot</h2>
+                            <span id="ai-status-badge-mobile" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-800 border border-emerald-200">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse"></span>
+                                พร้อมช่วยจัดแผน
+                            </span>
+                        </div>
+                        <p class="text-xs text-slate-500 mt-0.5">ผู้ช่วยวางแผนและจัดลำดับความสำคัญส่วนตัว</p>
+                    </div>
+                </div>
+
+                <!-- Center & Right: Prompt Input & Interactive Steps -->
+                <div class="flex-1 w-full space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="hidden lg:flex items-center gap-2.5">
+                            <span class="font-heading font-bold text-[#064E3B] text-base">Personal AI Copilot</span>
+                            <span id="ai-status-badge" class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-800 border border-emerald-200/80">
+                                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-500"></i>
+                                <span id="ai-status-text">ผู้ช่วยส่วนตัวพร้อมจัดลำดับงานและคุมเวลาให้คุณ</span>
+                            </span>
+                        </div>
+                        <div class="flex items-center gap-2 ml-auto">
+                            <span class="hidden sm:inline-flex items-center gap-1 text-[11px] text-slate-400">
+                                <i data-lucide="hard-drive" class="w-3 h-3 text-emerald-600"></i>
+                                บันทึกอัตโนมัติ
+                            </span>
+                            <button onclick="resetToSampleData()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200/80 transition-colors" title="รีเซ็ตข้อมูลกลับเป็นตัวอย่างเริ่มต้น">
+                                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                                <span>รีเซ็ตข้อมูลตัวอย่าง</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Command Input Bar -->
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <div class="relative flex-1">
+                            <div class="absolute inset-y-0 left-3.5 flex items-center pointer-events-none">
+                                <i data-lucide="sparkles" class="w-4 h-4 text-amber-500"></i>
+                            </div>
+                            <input type="text" id="ai-prompt-input" value="จัดแผน Sprint สัปดาห์นี้ให้หน่อย" placeholder="สั่งผู้ช่วยส่วนตัว เช่น จัดแผน Sprint สัปดาห์นี้, เลือก 3 งานที่ต้องโฟกัสวันนี้..." class="w-full pl-10 pr-4 py-2.5 bg-slate-50/90 hover:bg-white focus:bg-white border border-slate-200 focus:border-[#064E3B] focus:ring-2 focus:ring-emerald-600/15 rounded-xl text-sm text-slate-800 outline-none transition-all">
+                        </div>
+                        <button id="ai-run-btn" onclick="executePersonalAI()" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#064E3B] hover:bg-emerald-800 text-white font-medium text-sm rounded-xl transition-all shadow-sm active:scale-95 shrink-0">
+                            <i data-lucide="wand-2" class="w-4 h-4 text-[#FCD34D]"></i>
+                            <span>สั่ง AI จัดการ</span>
+                        </button>
+                    </div>
+
+                    <!-- Step-by-Step Pipeline & Quick Action Prompts -->
+                    <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3 pt-1">
+                        <!-- Step Pills -->
+                        <div class="flex flex-wrap items-center gap-2">
+                            <div id="step-1" class="ai-step flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-800 border border-emerald-200 transition-all">
+                                <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-600"></i>
+                                <span id="step-1-text">อ่าน Backlog 4 งาน</span>
+                            </div>
+                            <div id="step-2" class="ai-step flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200 transition-all">
+                                <i data-lucide="gauge" class="w-3.5 h-3.5 text-amber-600"></i>
+                                <span id="step-2-text">ประเมิน Effort 28 แต้ม</span>
+                            </div>
+                            <div id="step-3" class="ai-step flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-500 border border-slate-200 transition-all">
+                                <i data-lucide="list-ordered" class="w-3.5 h-3.5"></i>
+                                <span id="step-3-text">จัดลำดับความสำคัญ</span>
+                            </div>
+                            <div id="step-4" class="ai-step flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-500 border border-slate-200 transition-all">
+                                <i data-lucide="layout-kanban" class="w-3.5 h-3.5"></i>
+                                <span id="step-4-text">อัปเดตบอร์ดส่วนตัว</span>
+                            </div>
+                        </div>
+
+                        <!-- Quick Prompts for Solo Worker -->
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <span class="text-[11px] text-slate-400 mr-1">คำสั่งด่วน:</span>
+                            <button onclick="triggerQuickPrompt('จัดแผน Sprint สัปดาห์นี้ให้หน่อย')" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-emerald-50 hover:bg-emerald-100 text-[#064E3B] border border-emerald-200/70 transition-colors">
+                                ✨ จัดแผน Sprint สัปดาห์นี้
+                            </button>
+                            <button onclick="triggerQuickPrompt('เลือก 3 งานที่ต้องโฟกัสวันนี้')" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200/80 transition-colors">
+                                🎯 เลือก 3 งานโฟกัสวันนี้
+                            </button>
+                            <button onclick="triggerQuickPrompt('สรุปงานค้างและแจ้งเตือนเดดไลน์')" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-100 hover:bg-slate-200/80 text-slate-700 border border-slate-200 transition-colors">
+                                ⏰ สรุปงานค้าง & เดดไลน์
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- AI Insight Summary Banner -->
+                    <div id="ai-result-banner" class="hidden bg-gradient-to-r from-emerald-50 via-amber-50/40 to-white border border-emerald-200 rounded-xl p-3.5 text-xs text-slate-700 flex items-start justify-between gap-3">
+                        <div class="flex items-start gap-2.5">
+                            <div class="p-1.5 bg-[#064E3B] text-[#FCD34D] rounded-lg shrink-0 mt-0.5">
+                                <i data-lucide="bot" class="w-4 h-4"></i>
+                            </div>
+                            <div class="space-y-1">
+                                <p class="font-semibold text-[#064E3B] text-sm" id="ai-summary-title">คำแนะนำจาก Personal AI</p>
+                                <p class="text-slate-600 leading-relaxed" id="ai-summary-desc"></p>
+                            </div>
+                        </div>
+                        <button onclick="document.getElementById('ai-result-banner').classList.add('hidden')" class="text-slate-400 hover:text-slate-600 p-1">
+                            <i data-lucide="x" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== VIEW 1: KANBAN BOARD ==================== -->
+        <div id="view-board" class="space-y-4">
+            <!-- Search & Filters Bar -->
+            <section class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-2">
+                    <!-- Search Input -->
+                    <div class="relative w-full sm:w-64">
+                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="search-input" oninput="renderBoard()" placeholder="ค้นหารหัสหรือชื่องาน..." class="w-full pl-9 pr-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs sm:text-sm focus:border-[#064E3B] outline-none">
+                    </div>
+                    <!-- Filter by Category -->
+                    <select id="filter-category" onchange="renderBoard()" class="px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-700 outline-none focus:border-[#064E3B]">
+                        <option value="ALL">ทุกหมวดหมู่</option>
+                        <option value="งานประจำ/RPA">งานประจำ/RPA</option>
+                        <option value="โปรเจกต์ส่วนตัว">โปรเจกต์ส่วนตัว</option>
+                        <option value="เรียนรู้/พัฒนาตัวเอง">เรียนรู้/พัฒนาตัวเอง</option>
+                        <option value="ธุระทั่วไป">ธุระทั่วไป</option>
+                    </select>
+                    <!-- Filter by Priority -->
+                    <select id="filter-priority" onchange="renderBoard()" class="px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-700 outline-none focus:border-[#064E3B]">
+                        <option value="ALL">ทุกระดับความสำคัญ</option>
+                        <option value="High">ด่วนมาก (High)</option>
+                        <option value="Medium">ปานกลาง (Medium)</option>
+                        <option value="Low">ทั่วไป (Low)</option>
+                    </select>
+                </div>
+
+                <!-- Solo Sprint Effort Summary -->
+                <div class="flex items-center gap-3 text-xs text-slate-600 bg-white px-3.5 py-2 rounded-xl border border-slate-200/90 shadow-2xs">
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-[#064E3B]"></span>
+                        <span>งานทั้งหมด: <strong id="total-tasks-count" class="text-slate-900">0</strong> ชิ้น</span>
+                    </div>
+                    <span class="text-slate-300">|</span>
+                    <div class="flex items-center gap-1.5">
+                        <i data-lucide="zap" class="w-3.5 h-3.5 text-amber-500"></i>
+                        <span>Effort รวม: <strong id="total-effort-count" class="text-slate-900">0</strong> แต้ม</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 4-Column Solo Kanban Board -->
+            <section class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 items-start">
+                
+                <!-- Column 1: Backlog -->
+                <div class="kanban-col bg-slate-100/80 rounded-2xl p-3.5 border border-slate-200/80 flex flex-col gap-3 min-h-[540px]" data-status="backlog" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event, 'backlog')">
+                    <div class="flex items-center justify-between px-1">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+                            <h3 class="font-heading font-semibold text-sm text-slate-800">Backlog</h3>
+                            <span id="count-backlog" class="px-2 py-0.5 rounded-full text-xs font-semibold bg-slate-200 text-slate-700">0</span>
+                        </div>
+                        <button onclick="openTaskModal(null, 'backlog')" class="p-1 text-slate-500 hover:text-[#064E3B] hover:bg-emerald-100/70 rounded-lg transition-colors" title="เพิ่มงานใน Backlog">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <div id="col-backlog" class="flex flex-col gap-3 flex-1"></div>
+                </div>
+
+                <!-- Column 2: กำลังทำ (In Progress with WIP Limit 3) -->
+                <div id="col-wrapper-inprogress" class="kanban-col bg-slate-100/80 rounded-2xl p-3.5 border border-slate-200/80 flex flex-col gap-3 min-h-[540px]" data-status="inprogress" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event, 'inprogress')">
+                    <div class="flex items-center justify-between px-1 gap-1">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <span class="w-2.5 h-2.5 rounded-full bg-[#059669] ring-4 ring-emerald-500/20"></span>
+                            <h3 class="font-heading font-semibold text-sm text-slate-800">กำลังทำ</h3>
+                            <span id="wip-badge" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-[#064E3B] border border-emerald-200">0 / 3 (WIP)</span>
+                        </div>
+                        <button onclick="openTaskModal(null, 'inprogress')" class="p-1 text-slate-500 hover:text-[#064E3B] hover:bg-emerald-100/70 rounded-lg transition-colors shrink-0" title="เพิ่มงานใน กำลังทำ">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <!-- WIP Warning Banner (Shows automatically if > 3 tasks) -->
+                    <div id="wip-warning" class="hidden bg-amber-50 border border-amber-300 text-amber-900 px-3 py-2 rounded-xl text-[11px] flex items-center gap-2">
+                        <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600 shrink-0"></i>
+                        <span>กำลังทำเกิน 3 งานพร้อมกัน! แนะนำให้เคลียร์ทีละชิ้นเพื่อไม่ให้โหลดเกินไป</span>
+                    </div>
+                    <div id="col-inprogress" class="flex flex-col gap-3 flex-1"></div>
+                </div>
+
+                <!-- Column 3: รอตรวจสอบ/รอผล (Waiting/Review) -->
+                <div class="kanban-col bg-slate-100/80 rounded-2xl p-3.5 border border-slate-200/80 flex flex-col gap-3 min-h-[540px]" data-status="waiting" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event, 'waiting')">
+                    <div class="flex items-center justify-between px-1">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-[#F59E0B] ring-4 ring-amber-400/25"></span>
+                            <h3 class="font-heading font-semibold text-sm text-slate-800">รอตรวจสอบ/รอผล</h3>
+                            <span id="count-waiting" class="px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-900">0</span>
+                        </div>
+                        <button onclick="openTaskModal(null, 'waiting')" class="p-1 text-slate-500 hover:text-[#064E3B] hover:bg-emerald-100/70 rounded-lg transition-colors" title="เพิ่มงานใน รอตรวจสอบ/รอผล">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <div id="col-waiting" class="flex flex-col gap-3 flex-1"></div>
+                </div>
+
+                <!-- Column 4: เสร็จสิ้น (Done) -->
+                <div class="kanban-col bg-slate-100/80 rounded-2xl p-3.5 border border-slate-200/80 flex flex-col gap-3 min-h-[540px]" data-status="done" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event, 'done')">
+                    <div class="flex items-center justify-between px-1">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-teal-600 ring-4 ring-teal-500/20"></span>
+                            <h3 class="font-heading font-semibold text-sm text-slate-800">เสร็จสิ้น</h3>
+                            <span id="count-done" class="px-2 py-0.5 rounded-full text-xs font-semibold bg-teal-100 text-teal-800">0</span>
+                        </div>
+                        <button onclick="openTaskModal(null, 'done')" class="p-1 text-slate-500 hover:text-[#064E3B] hover:bg-emerald-100/70 rounded-lg transition-colors" title="เพิ่มงานใน เสร็จสิ้น">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <div id="col-done" class="flex flex-col gap-3 flex-1"></div>
+                </div>
+
+            </section>
+        </div>
+
+        <!-- ==================== VIEW 2: TODAY FOCUS + POMODORO TIMER ==================== -->
+        <div id="view-focus" class="hidden space-y-5">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                
+                <!-- Left Column: Pomodoro Focus Timer (5 cols) -->
+                <div class="lg:col-span-5 bg-gradient-to-br from-[#064E3B] via-emerald-900 to-slate-900 text-white rounded-2xl p-6 shadow-md border border-emerald-800 relative overflow-hidden">
+                    <div class="absolute -bottom-12 -right-12 w-48 h-48 rounded-full bg-amber-400/10 blur-2xl pointer-events-none"></div>
+                    
+                    <div class="flex items-center justify-between mb-4">
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-emerald-950/70 text-[#FCD34D] border border-amber-400/30">
+                            <i data-lucide="timer" class="w-3.5 h-3.5"></i>
+                            <span>Pomodoro Deep Work</span>
+                        </span>
+                        <div class="flex items-center gap-1 text-xs">
+                            <button onclick="setPomodoroMode(25)" id="pomo-mode-25" class="px-2.5 py-1 rounded-lg bg-[#F59E0B] text-slate-950 font-semibold">โฟกัส 25น.</button>
+                            <button onclick="setPomodoroMode(5)" id="pomo-mode-5" class="px-2.5 py-1 rounded-lg bg-emerald-950/60 text-emerald-200 hover:text-white">พัก 5น.</button>
+                        </div>
+                    </div>
+
+                    <!-- Active Focusing Task Indicator -->
+                    <div class="bg-emerald-950/60 border border-emerald-700/60 rounded-xl p-3 mb-5">
+                        <p class="text-[11px] text-emerald-300/80 mb-0.5">กำลังโฟกัสกับงาน:</p>
+                        <p id="pomo-active-task-title" class="text-sm font-medium text-white truncate">เลือกงานจากรายการด้านขวาเพื่อเริ่มจับเวลา</p>
+                    </div>
+
+                    <!-- Big Countdown Display -->
+                    <div class="text-center my-6">
+                        <div id="pomo-display" class="font-heading font-bold text-6xl sm:text-7xl tracking-wider text-white tabular-nums">25:00</div>
+                        <p id="pomo-status-label" class="text-xs text-emerald-200/80 mt-2">พร้อมลุยงานทีละชิ้นแบบไม่วอกแวก</p>
+                    </div>
+
+                    <!-- Controls -->
+                    <div class="flex items-center justify-center gap-3">
+                        <button id="pomo-toggle-btn" onclick="togglePomodoro()" class="flex-1 max-w-[180px] flex items-center justify-center gap-2 py-3 px-5 rounded-xl bg-[#F59E0B] hover:bg-amber-400 text-slate-950 font-semibold text-sm shadow-lg transition-all active:scale-95">
+                            <i data-lucide="play" class="w-4 h-4 fill-current"></i>
+                            <span id="pomo-btn-text">เริ่มจับเวลา</span>
+                        </button>
+                        <button onclick="resetPomodoro()" class="p-3 rounded-xl bg-emerald-950/80 hover:bg-emerald-800 text-emerald-200 border border-emerald-700/70 transition-colors" title="รีเซ็ตเวลา">
+                            <i data-lucide="rotate-ccw" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Right Column: Today's Priority & In-Progress Tasks (7 cols) -->
+                <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3.5">
+                        <div>
+                            <h2 class="font-heading font-bold text-lg text-[#064E3B] flex items-center gap-2">
+                                <i data-lucide="flame" class="w-5 h-5 text-amber-500"></i>
+                                <span>งานที่ต้องโฟกัสวันนี้ (Today Focus)</span>
+                            </h2>
+                            <p class="text-xs text-slate-500">รวมงานที่กำลังทำอยู่ งานด่วนมาก และ Top 3 ที่ AI คัดเลือกให้</p>
+                        </div>
+                        <button onclick="triggerQuickPrompt('เลือก 3 งานที่ต้องโฟกัสวันนี้')" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 rounded-xl text-xs font-semibold transition-colors">
+                            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-600"></i>
+                            <span>ให้ AI คัด Top 3 วันนี้</span>
+                        </button>
+                    </div>
+
+                    <div id="focus-tasks-list" class="space-y-3">
+                        <!-- Rendered via JS -->
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- ==================== VIEW 3: TIMELINE ==================== -->
+        <div id="view-timeline" class="hidden space-y-5">
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+                    <div>
+                        <h2 class="font-heading font-bold text-lg text-[#064E3B]">ไทม์ไลน์และกำหนดส่งงานส่วนตัว (Timeline)</h2>
+                        <p class="text-xs text-slate-500">เรียงลำดับงานตามวันครบกำหนด (Deadline) เพื่อวางแผนล่วงหน้า</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-3 text-xs">
+                        <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-slate-300"></span> Backlog</span>
+                        <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-[#059669]"></span> กำลังทำ</span>
+                        <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-[#F59E0B]"></span> รอตรวจสอบ</span>
+                        <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-teal-600"></span> เสร็จสิ้น</span>
+                    </div>
+                </div>
+                <div id="timeline-container" class="overflow-x-auto">
+                    <!-- Rendered via JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== VIEW 4: PROGRESS STATS ==================== -->
+        <div id="view-stats" class="hidden space-y-5">
+            <!-- Top KPI Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="stats-kpi-grid">
+                <!-- Rendered via JS -->
+            </div>
+
+            <!-- Category Breakdown & Effort Chart -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                    <h3 class="font-heading font-bold text-base text-[#064E3B] mb-1">ความคืบหน้าแยกตามหมวดหมู่</h3>
+                    <p class="text-xs text-slate-500 mb-4">สัดส่วนงานที่เสร็จแล้วเทียบกับงานทั้งหมดในแต่ละด้าน</p>
+                    <div id="stats-category-bars" class="space-y-4">
+                        <!-- Rendered via JS -->
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                    <h3 class="font-heading font-bold text-base text-[#064E3B] mb-1">การกระจายแต้ม Effort ตามสถานะ</h3>
+                    <p class="text-xs text-slate-500 mb-4">ตรวจสอบปริมาณงานค้างเทียบกับงานที่ปิดจบได้สำเร็จ</p>
+                    <div id="stats-status-breakdown" class="space-y-4">
+                        <!-- Rendered via JS -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- ==================== TASK DETAIL / EDIT MODAL ==================== -->
+    <div id="task-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-xl overflow-hidden">
+            <!-- Modal Header -->
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-emerald-50/50">
+                <div class="flex items-center gap-2">
+                    <span id="modal-task-code" class="px-2.5 py-0.5 rounded-md bg-[#064E3B] text-[#FCD34D] font-mono text-xs font-semibold">TASK-01</span>
+                    <h3 id="modal-title" class="font-heading font-bold text-base text-slate-900">รายละเอียดงาน</h3>
+                </div>
+                <button onclick="closeTaskModal()" class="text-slate-400 hover:text-slate-700 p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Modal Form -->
+            <form id="task-form" onsubmit="saveTask(event)" class="p-5 space-y-4 max-h-[82vh] overflow-y-auto">
+                <input type="hidden" id="task-id">
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">ชื่องาน *</label>
+                    <input type="text" id="task-title-input" required placeholder="เช่น พัฒนา Bot ดึงรายงานยอดขายประจำวัน..." class="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-sm focus:border-[#064E3B] outline-none">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">รายละเอียดงาน</label>
+                    <textarea id="task-desc-input" rows="2" placeholder="ระบุเป้าหมายหรือขอบเขตของงานนี้..." class="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-xs sm:text-sm focus:border-[#064E3B] outline-none resize-none"></textarea>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">สถานะ (คอลัมน์)</label>
+                        <select id="task-status-input" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs sm:text-sm bg-white outline-none focus:border-[#064E3B]">
+                            <option value="backlog">Backlog (งานรอทำ)</option>
+                            <option value="inprogress">กำลังทำ</option>
+                            <option value="waiting">รอตรวจสอบ/รอผล</option>
+                            <option value="done">เสร็จสิ้น</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">หมวดหมู่</label>
+                        <select id="task-category-input" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs sm:text-sm bg-white outline-none focus:border-[#064E3B]">
+                            <option value="งานประจำ/RPA">งานประจำ/RPA</option>
+                            <option value="โปรเจกต์ส่วนตัว">โปรเจกต์ส่วนตัว</option>
+                            <option value="เรียนรู้/พัฒนาตัวเอง">เรียนรู้/พัฒนาตัวเอง</option>
+                            <option value="ธุระทั่วไป">ธุระทั่วไป</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">ระดับความสำคัญ</label>
+                        <select id="task-priority-input" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs sm:text-sm bg-white outline-none focus:border-[#064E3B]">
+                            <option value="High">ด่วนมาก (High)</option>
+                            <option value="Medium">ปานกลาง (Medium)</option>
+                            <option value="Low">ทั่วไป (Low)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">วันที่ครบกำหนด (Deadline)</label>
+                        <input type="date" id="task-due-input" required class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs sm:text-sm outline-none focus:border-[#064E3B]">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">แต้มความหนัก (Effort Points)</label>
+                        <select id="task-effort-input" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs sm:text-sm bg-white outline-none focus:border-[#064E3B]">
+                            <option value="1">1 แต้ม (งานเล็กมาก ~30 นาที)</option>
+                            <option value="2">2 แต้ม (งานเบา ~1-2 ชม.)</option>
+                            <option value="3" selected>3 แต้ม (งานปานกลาง ครึ่งวัน)</option>
+                            <option value="5">5 แต้ม (งานค่อนข้างใหญ่ 1-2 วัน)</option>
+                            <option value="8">8 แต้ม (งานใหญ่ ซับซ้อนสูง)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Interactive Subtasks Checklist -->
+                <div class="pt-2 border-t border-slate-100 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <label class="block text-xs font-semibold text-slate-700">เช็กลิสต์ย่อย (Subtasks)</label>
+                        <span id="modal-subtask-progress" class="text-[11px] font-medium text-emerald-700">0/0 เสร็จแล้ว</span>
+                    </div>
+                    <div id="modal-subtasks-list" class="space-y-1.5 max-h-36 overflow-y-auto">
+                        <!-- Rendered via JS -->
+                    </div>
+                    <div class="flex gap-2 pt-1">
+                        <input type="text" id="new-subtask-input" onkeydown="if(event.key==='Enter'){event.preventDefault(); addSubtaskInModal();}" placeholder="เพิ่มขั้นตอนย่อย แล้วกดปุ่ม + ..." class="flex-1 px-3 py-1.5 border border-slate-200 rounded-xl text-xs outline-none focus:border-[#064E3B]">
+                        <button type="button" onclick="addSubtaskInModal()" class="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-[#064E3B] border border-emerald-200 rounded-xl text-xs font-semibold">
+                            + เพิ่ม
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Personal Notes -->
+                <div class="pt-2 border-t border-slate-100">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1 flex items-center gap-1.5">
+                        <i data-lucide="sticky-note" class="w-3.5 h-3.5 text-amber-500"></i>
+                        <span>โน้ตส่วนตัว / ลิงก์อ้างอิง</span>
+                    </label>
+                    <textarea id="task-notes-input" rows="2" placeholder="จดบันทึกช่วยจำ รหัสผ่านทดสอบ หรือลิงก์เอกสารที่เกี่ยวข้อง..." class="w-full px-3.5 py-2 bg-amber-50/40 border border-amber-200/80 rounded-xl text-xs text-slate-700 focus:border-amber-400 outline-none resize-none"></textarea>
+                </div>
+
+                <!-- Modal Footer Actions -->
+                <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                    <button type="button" id="delete-task-btn" onclick="deleteCurrentTask()" class="px-3.5 py-2 text-rose-600 hover:bg-rose-50 rounded-xl text-xs font-medium flex items-center gap-1">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        <span>ลบงานนี้</span>
+                    </button>
+                    <div class="flex items-center gap-2 ml-auto">
+                        <button type="button" onclick="closeTaskModal()" class="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-xl text-xs font-medium">ยกเลิก</button>
+                        <button type="submit" class="px-5 py-2 bg-[#064E3B] hover:bg-emerald-800 text-white rounded-xl text-xs font-semibold shadow-sm">บันทึกข้อมูล</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <script>
+        // ==================== CONSTANTS & SAMPLE DATA (Anchored around 2026-12-02) ====================
+        const STORAGE_KEY = 'personal_sprint_board_v1';
+
+        const defaultSampleTasks = [
+            {
+                id: 't1',
+                code: 'TASK-01',
+                title: 'พัฒนา Bot RPA ดึงรายงานยอดขายอัตโนมัติ',
+                description: 'สร้างสคริปต์ดึงไฟล์ Excel จากระบบ ERP และส่งเข้าอีเมลสรุปตอน 8 โมงเช้า',
+                status: 'inprogress',
+                category: 'งานประจำ/RPA',
+                priority: 'High',
+                dueDate: '2026-12-03',
+                effort: 5,
+                isTodayFocus: true,
+                notes: 'ทดสอบ Selector หน้า Login ผ่านแล้ว เหลือจัดการกรณีไฟล์โหลดช้า',
+                subtasks: [
+                    { text: 'ออกแบบ Flow การทำงานทั้งหมด', done: true },
+                    { text: 'เขียนสคริปต์ Login และดาวน์โหลดไฟล์', done: true },
+                    { text: 'เพิ่มระบบแจ้งเตือนผ่าน LINE เมื่อรันเสร็จ', done: false },
+                    { text: 'ทดสอบรันจริง 3 วันติดกัน', done: false }
+                ]
+            },
+            {
+                id: 't2',
+                code: 'TASK-02',
+                title: 'ออกแบบหน้าเว็บ Portfolio ส่วนตัวเวอร์ชันใหม่',
+                description: 'ปรับโครงสร้างหน้าเว็บให้แสดงผลงาน AI และ Automation แบบ Interactive',
+                status: 'inprogress',
+                category: 'โปรเจกต์ส่วนตัว',
+                priority: 'Medium',
+                dueDate: '2026-12-05',
+                effort: 5,
+                isTodayFocus: true,
+                notes: 'ใช้โทนสี Deep Emerald คู่กับสีขาวและทองแชมเปญ',
+                subtasks: [
+                    { text: 'ร่าง Wireframe หน้าแรกและหน้าผลงาน', done: true },
+                    { text: 'เขียนโค้ด Responsive Layout', done: false },
+                    { text: 'Deploy ขึ้น Vercel', done: false }
+                ]
+            },
+            {
+                id: 't3',
+                code: 'TASK-03',
+                title: 'สรุปบทเรียนคอร์ส AI Agent & Prompt Engineering',
+                description: 'จดโน้ตเทคนิคการสร้าง Workflow อัตโนมัติและทำ Template เก็บไว้ใช้เอง',
+                status: 'waiting',
+                category: 'เรียนรู้/พัฒนาตัวเอง',
+                priority: 'Low',
+                dueDate: '2026-12-06',
+                effort: 3,
+                isTodayFocus: false,
+                notes: 'รอทบทวนวิดีโอบทที่ 4 อีกรอบก่อนสรุปจบ',
+                subtasks: [
+                    { text: 'ดูวิดีโอบทที่ 1-3 จบแล้ว', done: true },
+                    { text: 'ทดลองสร้าง Prompt Template 5 แบบ', done: true },
+                    { text: 'จัดระเบียบโน้ตลง Notion', done: false }
+                ]
+            },
+            {
+                id: 't4',
+                code: 'TASK-04',
+                title: 'ต่อภาษีรถยนต์และเช็กระยะประจำปี',
+                description: 'เตรียมเอกสาร พ.ร.บ. และจองคิวศูนย์บริการช่วงเช้าวันเสาร์',
+                status: 'backlog',
+                category: 'ธุระทั่วไป',
+                priority: 'High',
+                dueDate: '2026-12-04',
+                effort: 2,
+                isTodayFocus: false,
+                notes: 'อย่าลืมนำเล่มทะเบียนตัวจริงไปด้วย',
+                subtasks: [
+                    { text: 'ซื้อ พ.ร.บ. ออนไลน์', done: true },
+                    { text: 'โทรจองคิวศูนย์บริการ', done: false }
+                ]
+            },
+            {
+                id: 't5',
+                code: 'TASK-05',
+                title: 'ปรับปรุงความเร็ว Script ตรวจสอบใบแจ้งหนี้',
+                description: 'ลดเวลาการอ่าน OCR จาก 15 วินาทีต่อใบ ให้เหลือต่ำกว่า 4 วินาที',
+                status: 'backlog',
+                category: 'งานประจำ/RPA',
+                priority: 'High',
+                dueDate: '2026-12-07',
+                effort: 5,
+                isTodayFocus: false,
+                notes: 'ลองเปลี่ยนมาใช้ Batch Processing แทนการวนลูปทีละไฟล์',
+                subtasks: [
+                    { text: 'วัดเวลาคอขวดในโค้ดชุดเดิม', done: false },
+                    { text: 'ปรับแก้โค้ดให้รองรับ Parallel Run', done: false },
+                    { text: 'เปรียบเทียบผลลัพธ์ความแม่นยำ', done: false }
+                ]
+            },
+            {
+                id: 't6',
+                code: 'TASK-06',
+                title: 'สร้างระบบบันทึกรายรับ-รายจ่ายอัตโนมัติจากสลิป',
+                description: 'ทำโปรเจกต์เล็กๆ อ่านสลิปโอนเงินแล้วบันทึกลง Google Sheets',
+                status: 'backlog',
+                category: 'โปรเจกต์ส่วนตัว',
+                priority: 'Medium',
+                dueDate: '2026-12-10',
+                effort: 3,
+                isTodayFocus: false,
+                notes: '',
+                subtasks: [
+                    { text: 'สร้าง Google Sheet Template', done: true },
+                    { text: 'เชื่อมต่อ API อ่านข้อความจากรูปภาพ', done: false }
+                ]
+            },
+            {
+                id: 't7',
+                code: 'TASK-07',
+                title: 'เคลียร์ไฟล์และจัดระเบียบโฟลเดอร์บน Cloud',
+                description: 'สำรองข้อมูลโปรเจกต์เก่าและลบไฟล์ซ้ำซ้อน',
+                status: 'backlog',
+                category: 'ธุระทั่วไป',
+                priority: 'Low',
+                dueDate: '2026-12-12',
+                effort: 1,
+                isTodayFocus: false,
+                notes: '',
+                subtasks: [
+                    { text: 'คัดแยกไฟล์งานปี 2025-2026', done: false }
+                ]
+            },
+            {
+                id: 't8',
+                code: 'TASK-08',
+                title: 'ตั้งค่า Backup ฐานข้อมูลอัตโนมัติรายสัปดาห์',
+                description: 'เขียน Cronjob สำรองข้อมูลสำคัญทุกวันอาทิตย์เที่ยงคืน',
+                status: 'done',
+                category: 'งานประจำ/RPA',
+                priority: 'High',
+                dueDate: '2026-12-01',
+                effort: 3,
+                isTodayFocus: false,
+                notes: 'ทดสอบกู้คืนข้อมูล (Restore) เรียบร้อย ใช้งานได้ 100%',
+                subtasks: [
+                    { text: 'เขียนสคริปต์ Dump ข้อมูล', done: true },
+                    { text: 'ตั้งเวลา Cronjob และทดสอบกู้คืน', done: true }
+                ]
+            }
+        ];
+
+        let tasks = [];
+        let modalSubtasks = [];
+        let draggedTaskId = null;
+        let isAIRunning = false;
+
+        // Pomodoro Timer State
+        let pomoSeconds = 25 * 60;
+        let pomoInitialSeconds = 25 * 60;
+        let pomoInterval = null;
+        let pomoActiveTaskId = null;
+
+        // ==================== LOCAL STORAGE HELPERS ====================
+        function loadTasksFromStorage() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (Array.isArray(parsed) && parsed.length > 0) {
+                        tasks = parsed;
+                        return;
+                    }
+                }
+            } catch (e) {
+                console.error('Error loading from LocalStorage:', e);
+            }
+            tasks = JSON.parse(JSON.stringify(defaultSampleTasks));
+            saveTasksToStorage();
+        }
+
+        function saveTasksToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+            } catch (e) {
+                console.error('Error saving to LocalStorage:', e);
+            }
+        }
+
+        function resetToSampleData() {
+            tasks = JSON.parse(JSON.stringify(defaultSampleTasks));
+            saveTasksToStorage();
+            document.getElementById('ai-result-banner').classList.add('hidden');
+            document.getElementById('ai-status-text').textContent = 'รีเซ็ตข้อมูลกลับเป็นตัวอย่างเริ่มต้นแล้ว';
+            renderAllViews();
+            showToast('รีเซ็ตข้อมูลตัวอย่างและบันทึกลงเครื่องเรียบร้อยแล้ว');
+        }
+
+        // ==================== STYLING & DATE HELPERS ====================
+        function getCategoryBadgeStyle(category) {
+            const map = {
+                'งานประจำ/RPA': 'bg-emerald-50 text-[#064E3B] border-emerald-200',
+                'โปรเจกต์ส่วนตัว': 'bg-amber-50 text-amber-900 border-amber-200',
+                'เรียนรู้/พัฒนาตัวเอง': 'bg-teal-50 text-teal-800 border-teal-200',
+                'ธุระทั่วไป': 'bg-slate-100 text-slate-700 border-slate-200'
+            };
+            return map[category] || 'bg-slate-100 text-slate-700 border-slate-200';
+        }
+
+        function getPriorityBadge(priority) {
+            if (priority === 'High') {
+                return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">🔥 ด่วนมาก</span>`;
+            }
+            if (priority === 'Medium') {
+                return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">⚡ ปานกลาง</span>`;
+            }
+            return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-medium bg-slate-100 text-slate-600 border border-slate-200">🌿 ทั่วไป</span>`;
+        }
+
+        function getDeadlineInfo(dueDateStr, status) {
+            const today = new Date('2026-12-02T00:00:00');
+            const due = new Date(dueDateStr + 'T00:00:00');
+            const diffDays = Math.round((due - today) / (1000 * 60 * 60 * 24));
+
+            const thaiMonths = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+            const formatted = !isNaN(due) ? `${due.getDate()} ${thaiMonths[due.getMonth()]}` : dueDateStr;
+
+            if (status === 'done') {
+                return { text: formatted, style: 'text-slate-400', urgent: false };
+            }
+            if (diffDays < 0) {
+                return { text: `${formatted} (เลยกำหนด)`, style: 'text-rose-600 font-semibold bg-rose-50 px-1.5 py-0.5 rounded', urgent: true };
+            }
+            if (diffDays === 0) {
+                return { text: `วันนี้ (${formatted})`, style: 'text-rose-600 font-semibold bg-rose-50 px-1.5 py-0.5 rounded', urgent: true };
+            }
+            if (diffDays <= 2) {
+                return { text: `${formatted} (อีก ${diffDays} วัน)`, style: 'text-amber-700 font-semibold bg-amber-50 px-1.5 py-0.5 rounded', urgent: true };
+            }
+            return { text: formatted, style: 'text-slate-500', urgent: false };
+        }
+
+        function getStatusLabel(status) {
+            const map = { backlog: 'Backlog', inprogress: 'กำลังทำ', waiting: 'รอตรวจสอบ', done: 'เสร็จสิ้น' };
+            return map[status] || status;
+        }
+
+        // ==================== INITIALIZATION ====================
+        window.addEventListener('DOMContentLoaded', () => {
+            loadTasksFromStorage();
+            renderAllViews();
+            lucide.createIcons();
+        });
+
+        function renderAllViews(highlightedIds = []) {
+            renderBoard(highlightedIds);
+            renderFocusView();
+            renderTimeline();
+            renderStats();
+        }
+
+        // ==================== RENDER KANBAN BOARD ====================
+        function renderBoard(highlightedIds = []) {
+            const searchQuery = document.getElementById('search-input').value.toLowerCase().trim();
+            const catFilter = document.getElementById('filter-category').value;
+            const prioFilter = document.getElementById('filter-priority').value;
+
+            const statuses = ['backlog', 'inprogress', 'waiting', 'done'];
+            let totalVisible = 0;
+            let totalEffort = 0;
+
+            statuses.forEach(status => {
+                const container = document.getElementById(`col-${status}`);
+                container.innerHTML = '';
+
+                const filtered = tasks.filter(t => {
+                    const matchStatus = t.status === status;
+                    const matchSearch = !searchQuery || t.title.toLowerCase().includes(searchQuery) || t.code.toLowerCase().includes(searchQuery);
+                    const matchCat = catFilter === 'ALL' || t.category === catFilter;
+                    const matchPrio = prioFilter === 'ALL' || t.priority === prioFilter;
+                    return matchStatus && matchSearch && matchCat && matchPrio;
+                });
+
+                totalVisible += filtered.length;
+                filtered.forEach(t => totalEffort += Number(t.effort || 0));
+
+                // Update Column Counts & WIP Limit for "กำลังทำ"
+                if (status === 'inprogress') {
+                    const wipBadge = document.getElementById('wip-badge');
+                    const wipWarning = document.getElementById('wip-warning');
+                    wipBadge.textContent = `${filtered.length} / 3 (WIP)`;
+                    if (filtered.length > 3) {
+                        wipBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-900 border border-amber-300';
+                        wipWarning.classList.remove('hidden');
+                    } else {
+                        wipBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-[#064E3B] border border-emerald-200';
+                        wipWarning.classList.add('hidden');
+                    }
+                } else {
+                    const countEl = document.getElementById(`count-${status}`);
+                    if (countEl) countEl.textContent = filtered.length;
+                }
+
+                if (filtered.length === 0) {
+                    container.innerHTML = `
+                        <div class="border-2 border-dashed border-slate-200/90 rounded-xl p-6 text-center text-xs text-slate-400 my-auto">
+                            ยังไม่มีงานในคอลัมน์นี้<br>ลากการ์ดมาวางหรือกด + เพื่อเพิ่มงาน
+                        </div>
+                    `;
+                } else {
+                    filtered.forEach(task => {
+                        const subTotal = task.subtasks ? task.subtasks.length : 0;
+                        const subDone = task.subtasks ? task.subtasks.filter(s => s.done).length : 0;
+                        const progressPercent = subTotal > 0 ? Math.round((subDone / subTotal) * 100) : (task.status === 'done' ? 100 : 0);
+                        const deadline = getDeadlineInfo(task.dueDate, task.status);
+                        const isHighlighted = highlightedIds.includes(task.id);
+
+                        const focusTag = task.isTodayFocus && task.status !== 'done' ? `
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-[#064E3B] text-[#FCD34D]">
+                                🎯 โฟกัสวันนี้
+                            </span>
+                        ` : '';
+
+                        const cardEl = document.createElement('div');
+                        cardEl.className = `task-card bg-white rounded-xl p-3.5 border ${task.isTodayFocus && task.status !== 'done' ? 'border-emerald-400/80 ring-1 ring-emerald-500/10' : 'border-slate-200/90'} shadow-2xs cursor-pointer select-none ${isHighlighted ? 'ai-updated' : ''}`;
+                        cardEl.draggable = true;
+                        cardEl.dataset.id = task.id;
+                        cardEl.ondragstart = (e) => handleDragStart(e, task.id);
+                        cardEl.ondragend = handleDragEnd;
+                        cardEl.onclick = () => openTaskModal(task.id);
+
+                        cardEl.innerHTML = `
+                            <!-- Top Row: Category & Task Code -->
+                            <div class="flex items-center justify-between gap-2 mb-2">
+                                <span class="px-2 py-0.5 rounded-md text-[11px] font-medium border ${getCategoryBadgeStyle(task.category)}">${task.category}</span>
+                                <span class="text-[11px] font-mono font-semibold text-slate-400 shrink-0">${task.code}</span>
+                            </div>
+
+                            <!-- Priority & Today Focus Badges -->
+                            <div class="flex flex-wrap items-center gap-1.5 mb-2">
+                                ${getPriorityBadge(task.priority)}
+                                ${focusTag}
+                            </div>
+
+                            <!-- Task Title -->
+                            <h4 class="font-medium text-sm text-slate-800 leading-snug mb-2.5 ${task.status === 'done' ? 'line-through text-slate-400' : ''}">${task.title}</h4>
+
+                            <!-- Subtasks Progress Bar -->
+                            <div class="space-y-1 mb-3">
+                                <div class="flex items-center justify-between text-[11px] text-slate-500">
+                                    <span>ขั้นตอนย่อย</span>
+                                    <span class="font-semibold text-slate-700">${subTotal > 0 ? `${subDone}/${subTotal}` : (task.status === 'done' ? 'เสร็จสมบูรณ์' : 'ไม่มีขั้นตอนย่อย')}</span>
+                                </div>
+                                <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                                    <div class="h-full rounded-full transition-all duration-300 ${progressPercent === 100 ? 'bg-teal-600' : 'bg-[#059669]'}" style="width: ${progressPercent}%"></div>
+                                </div>
+                            </div>
+
+                            <!-- Footer: Deadline, Effort Points & Quick Mobile Move Button -->
+                            <div class="flex items-center justify-between pt-2.5 border-t border-slate-100 text-xs">
+                                <span class="inline-flex items-center gap-1 text-[11px] ${deadline.style}">
+                                    <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
+                                    ${deadline.text}
+                                </span>
+
+                                <div class="flex items-center gap-1.5">
+                                    <span class="px-2 py-0.5 rounded-md bg-amber-50 text-amber-900 border border-amber-200/80 text-[11px] font-semibold" title="แต้มความหนัก (Effort Points)">
+                                        ⚡ ${task.effort} pt
+                                    </span>
+                                    <!-- Quick Move Next Status Button (Helpful on Mobile/Touch) -->
+                                    ${task.status !== 'done' ? `
+                                        <button type="button" onclick="event.stopPropagation(); quickAdvanceStatus('${task.id}')" class="p-1 rounded-lg bg-slate-100 hover:bg-[#064E3B] text-slate-600 hover:text-white transition-colors" title="เลื่อนไปขั้นถัดไป">
+                                            <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                                        </button>
+                                    ` : ''}
+                                </div>
+                            </div>
+                        `;
+                        container.appendChild(cardEl);
+                    });
+                }
+            });
+
+            document.getElementById('total-tasks-count').textContent = totalVisible;
+            document.getElementById('total-effort-count').textContent = totalEffort;
+
+            // Update Copilot Step Indicators
+            const backlogCount = tasks.filter(t => t.status === 'backlog').length;
+            const activeEffort = tasks.filter(t => t.status !== 'done').reduce((s, t) => s + Number(t.effort || 0), 0);
+            document.getElementById('step-1-text').textContent = `อ่าน Backlog ${backlogCount} งาน`;
+            document.getElementById('step-2-text').textContent = `ประเมิน Effort ${activeEffort} แต้ม`;
+
+            lucide.createIcons();
+        }
+
+        function quickAdvanceStatus(taskId) {
+            const order = ['backlog', 'inprogress', 'waiting', 'done'];
+            const task = tasks.find(t => t.id === taskId);
+            if (!task) return;
+            const nextIdx = order.indexOf(task.status) + 1;
+            if (nextIdx < order.length) {
+                task.status = order[nextIdx];
+                if (task.status === 'done' && task.subtasks) {
+                    task.subtasks.forEach(s => s.done = true);
+                }
+                saveTasksToStorage();
+                renderAllViews([task.id]);
+                showToast(`เลื่อน "${task.code}" ไปยัง "${getStatusLabel(task.status)}" แล้ว`);
+            }
+        }
+
+        // ==================== DRAG & DROP ====================
+        function handleDragStart(e, taskId) {
+            draggedTaskId = taskId;
+            e.target.classList.add('dragging');
+            e.dataTransfer.effectAllowed = 'move';
+        }
+
+        function handleDragEnd(e) {
+            e.target.classList.remove('dragging');
+            document.querySelectorAll('.kanban-col').forEach(col => col.classList.remove('drag-over'));
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.currentTarget.classList.add('drag-over');
+        }
+
+        function handleDragLeave(e) {
+            e.currentTarget.classList.remove('drag-over');
+        }
+
+        function handleDrop(e, newStatus) {
+            e.preventDefault();
+            e.currentTarget.classList.remove('drag-over');
+            if (!draggedTaskId) return;
+
+            const task = tasks.find(t => t.id === draggedTaskId);
+            if (task && task.status !== newStatus) {
+                task.status = newStatus;
+                if (newStatus === 'done' && task.subtasks) {
+                    task.subtasks.forEach(s => s.done = true);
+                }
+                saveTasksToStorage();
+                renderAllViews([task.id]);
+                showToast(`ย้าย ${task.code} ไปยัง "${getStatusLabel(newStatus)}" แล้ว`);
+            }
+            draggedTaskId = null;
+        }
+
+        // ==================== PERSONAL AI COPILOT ENGINE ====================
+        function triggerQuickPrompt(promptText) {
+            document.getElementById('ai-prompt-input').value = promptText;
+            executePersonalAI();
+        }
+
+        async function executePersonalAI() {
+            if (isAIRunning) return;
+            isAIRunning = true;
+
+            const promptInput = document.getElementById('ai-prompt-input').value.trim() || 'จัดแผน Sprint สัปดาห์นี้ให้หน่อย';
+            const runBtn = document.getElementById('ai-run-btn');
+            const statusText = document.getElementById('ai-status-text');
+            const statusBadgeMobile = document.getElementById('ai-status-badge-mobile');
+
+            runBtn.disabled = true;
+            runBtn.classList.add('opacity-70', 'cursor-not-allowed');
+            statusText.textContent = 'กำลังวิเคราะห์ตารางงานส่วนตัวของคุณ...';
+            statusBadgeMobile.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping"></span> กำลังประมวลผล...`;
+
+            const sleep = (ms) => new Promise(res => setTimeout(res, ms));
+
+            // Reset steps
+            [1, 2, 3, 4].forEach(s => {
+                document.getElementById(`step-${s}`).className = 'ai-step flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-500 border border-slate-200 transition-all';
+            });
+
+            // Step 1: Read Backlog
+            activateStep(1, 'กำลังอ่านงานใน Backlog...');
+            await sleep(500);
+            const backlogTasks = tasks.filter(t => t.status === 'backlog');
+            completeStep(1, `อ่าน Backlog ${backlogTasks.length} งาน`);
+
+            // Step 2: Evaluate Effort & Deadlines
+            activateStep(2, 'กำลังประเมิน Effort และเดดไลน์...');
+            await sleep(550);
+            const totalActiveEffort = tasks.filter(t => t.status !== 'done').reduce((sum, t) => sum + Number(t.effort || 0), 0);
+            completeStep(2, `ประเมิน Effort ${totalActiveEffort} แต้ม`);
+
+            // Step 3: Execute Solo Logic
+            activateStep(3, 'กำลังจัดลำดับความสำคัญ...');
+            await sleep(600);
+
+            let highlightedIds = [];
+            let summaryTitle = '';
+            let summaryDesc = '';
+
+            if (promptInput.includes('3 งาน') || promptInput.includes('โฟกัส')) {
+                // Command: "เลือก 3 งานที่ต้องโฟกัสวันนี้"
+                tasks.forEach(t => t.isTodayFocus = false);
+                const priorityWeight = { High: 3, Medium: 2, Low: 1 };
+                const candidates = tasks
+                    .filter(t => t.status !== 'done')
+                    .sort((a, b) => {
+                        if (priorityWeight[b.priority] !== priorityWeight[a.priority]) {
+                            return priorityWeight[b.priority] - priorityWeight[a.priority];
+                        }
+                        return new Date(a.dueDate) - new Date(b.dueDate);
+                    })
+                    .slice(0, 3);
+
+                candidates.forEach(t => {
+                    t.isTodayFocus = true;
+                    highlightedIds.push(t.id);
+                });
+
+                completeStep(3, `คัดเลือก Top 3 งานวันนี้`);
+                summaryTitle = '🎯 Top 3 งานที่ควรโฟกัสมากที่สุดในวันนี้';
+                summaryDesc = candidates.length > 0
+                    ? `คัดเลือกจากความเร่งด่วนและเดดไลน์ที่ใกล้ที่สุด ได้แก่: ${candidates.map((c, i) => `${i + 1}) ${c.code} ${c.title}`).join(' • ')} (ติดป้าย "โฟกัสวันนี้" ให้บนการ์ดแล้ว)`
+                    : 'ยอดเยี่ยมมาก! คุณไม่มีงานค้างเหลืออยู่เลยในขณะนี้';
+
+            } else if (promptInput.includes('สรุป') || promptInput.includes('เดดไลน์') || promptInput.includes('ค้าง')) {
+                // Command: "สรุปงานค้างและแจ้งเตือนเดดไลน์"
+                const activeTasks = tasks.filter(t => t.status !== 'done');
+                const urgentTasks = activeTasks.filter(t => getDeadlineInfo(t.dueDate, t.status).urgent);
+                urgentTasks.forEach(t => highlightedIds.push(t.id));
+
+                completeStep(3, `พบงานใกล้กำหนด ${urgentTasks.length} งาน`);
+                summaryTitle = '⏰ สรุปสถานะงานค้างและแจ้งเตือนเดดไลน์';
+                summaryDesc = `คุณมีงานที่ยังไม่เสร็จทั้งหมด ${activeTasks.length} ชิ้น (รวม ${totalActiveEffort} แต้ม) โดยแบ่งเป็นกำลังทำ ${tasks.filter(t => t.status === 'inprogress').length} งาน, รอตรวจสอบ ${tasks.filter(t => t.status === 'waiting').length} งาน และใน Backlog ${backlogTasks.length} งาน ` +
+                    (urgentTasks.length > 0 ? `⚠️ มีงานใกล้ครบกำหนดภายใน 2 วัน ได้แก่ ${urgentTasks.map(u => `${u.code} (${u.title})`).join(', ')}` : '✅ ยังไม่มีงานที่เลยกำหนดส่ง');
+
+            } else {
+                // Default Command: "จัดแผน Sprint สัปดาห์นี้ให้หน่อย"
+                // Respect WIP limit (max 3 in 'inprogress')
+                const currentInProgress = tasks.filter(t => t.status === 'inprogress');
+                const slotsAvailable = Math.max(0, 3 - currentInProgress.length);
+                const priorityWeight = { High: 3, Medium: 2, Low: 1 };
+
+                const sortedBacklog = [...backlogTasks].sort((a, b) => {
+                    if (priorityWeight[b.priority] !== priorityWeight[a.priority]) {
+                        return priorityWeight[b.priority] - priorityWeight[a.priority];
+                    }
+                    return new Date(a.dueDate) - new Date(b.dueDate);
+                });
+
+                const toMoveCount = slotsAvailable > 0 ? slotsAvailable : Math.min(2, sortedBacklog.length);
+                const picked = sortedBacklog.slice(0, toMoveCount);
+
+                picked.forEach(t => {
+                    t.status = 'inprogress';
+                    t.isTodayFocus = true;
+                    highlightedIds.push(t.id);
+                });
+
+                const sprintEffort = tasks.filter(t => t.status === 'inprogress').reduce((s, t) => s + Number(t.effort || 0), 0);
+                completeStep(3, `ดึง ${picked.length} งานเข้า Sprint`);
+                summaryTitle = '✨ จัดแผน Sprint สัปดาห์นี้เรียบร้อยแล้ว';
+                summaryDesc = picked.length > 0
+                    ? `AI คัดเลือกงานสำคัญจาก Backlog จำนวน ${picked.length} งาน (${picked.map(p => p.code).join(', ')}) เข้าสู่คอลัมน์ "กำลังทำ" โดยคุมไม่ให้เกินเกณฑ์ WIP Limit (รวมภาระงานที่กำลังทำ ${sprintEffort} แต้ม)`
+                    : `ขณะนี้คอลัมน์ "กำลังทำ" มีงานเต็มโควตาที่เหมาะสมแล้ว แนะนำให้ปิดงานที่กำลังทำอยู่ให้เสร็จก่อนดึงงานใหม่เพิ่มครับ`;
+            }
+
+            // Step 4: Update Board & LocalStorage
+            activateStep(4, 'กำลังบันทึกและอัปเดตบอร์ด...');
+            await sleep(450);
+            saveTasksToStorage();
+            completeStep(4, 'อัปเดตบอร์ดส่วนตัวสำเร็จ');
+
+            renderAllViews(highlightedIds);
+
+            const banner = document.getElementById('ai-result-banner');
+            document.getElementById('ai-summary-title').textContent = summaryTitle;
+            document.getElementById('ai-summary-desc').textContent = summaryDesc;
+            banner.classList.remove('hidden');
+
+            statusText.textContent = 'อัปเดตแผนงานส่วนตัวเรียบร้อยแล้ว';
+            statusBadgeMobile.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> จัดแผนเสร็จสิ้น`;
+            runBtn.disabled = false;
+            runBtn.classList.remove('opacity-70', 'cursor-not-allowed');
+            isAIRunning = false;
+
+            showToast('✨ Personal AI จัดการแผนงานให้คุณเรียบร้อยแล้ว!');
+        }
+
+        function activateStep(num, text) {
+            const el = document.getElementById(`step-${num}`);
+            el.className = 'ai-step flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-900 border border-amber-300 shadow-2xs transition-all';
+            el.innerHTML = `<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin text-amber-700"></i><span id="step-${num}-text">${text}</span>`;
+            lucide.createIcons();
+        }
+
+        function completeStep(num, text) {
+            const el = document.getElementById(`step-${num}`);
+            el.className = 'ai-step flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-800 border border-emerald-200 transition-all';
+            el.innerHTML = `<i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-600"></i><span id="step-${num}-text">${text}</span>`;
+            lucide.createIcons();
+        }
+
+        // ==================== TAB SWITCHING ====================
+        function switchTab(tabName) {
+            ['board', 'focus', 'timeline', 'stats'].forEach(t => {
+                document.getElementById(`view-${t}`).classList.add('hidden');
+                const btn = document.getElementById(`tab-${t}`);
+                btn.classList.remove('bg-[#F59E0B]', 'text-slate-950', 'shadow-sm');
+                btn.classList.add('text-emerald-100/80', 'hover:text-white');
+            });
+
+            document.getElementById(`view-${tabName}`).classList.remove('hidden');
+            const activeBtn = document.getElementById(`tab-${tabName}`);
+            activeBtn.classList.remove('text-emerald-100/80', 'hover:text-white');
+            activeBtn.classList.add('bg-[#F59E0B]', 'text-slate-950', 'shadow-sm');
+
+            if (tabName === 'focus') renderFocusView();
+            if (tabName === 'timeline') renderTimeline();
+            if (tabName === 'stats') renderStats();
+        }
+
+        // ==================== VIEW 2: TODAY FOCUS + POMODORO ====================
+        function renderFocusView() {
+            const list = document.getElementById('focus-tasks-list');
+            const focusTasks = tasks.filter(t => t.status !== 'done' && (t.isTodayFocus || t.status === 'inprogress' || t.priority === 'High'));
+
+            if (focusTasks.length === 0) {
+                list.innerHTML = `
+                    <div class="text-center py-10 text-slate-400 text-xs border-2 border-dashed border-slate-200 rounded-xl">
+                        ยังไม่มีงานในรายการโฟกัสวันนี้ กดปุ่ม "ให้ AI คัด Top 3 วันนี้" ด้านบนได้เลย
+                    </div>
+                `;
+                return;
+            }
+
+            list.innerHTML = focusTasks.map(task => {
+                const subTotal = task.subtasks ? task.subtasks.length : 0;
+                const subDone = task.subtasks ? task.subtasks.filter(s => s.done).length : 0;
+                const isFocusingNow = pomoActiveTaskId === task.id;
+                const deadline = getDeadlineInfo(task.dueDate, task.status);
+
+                return `
+                    <div class="p-4 rounded-xl border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${isFocusingNow ? 'bg-emerald-50/70 border-[#064E3B] shadow-xs' : 'bg-slate-50/60 border-slate-200 hover:bg-white'}">
+                        <div class="space-y-1.5 flex-1 cursor-pointer" onclick="openTaskModal('${task.id}')">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="font-mono text-[11px] font-semibold text-slate-500">${task.code}</span>
+                                <span class="px-2 py-0.5 rounded-md text-[10px] font-medium border ${getCategoryBadgeStyle(task.category)}">${task.category}</span>
+                                ${getPriorityBadge(task.priority)}
+                                <span class="text-[11px] ${deadline.style}">${deadline.text}</span>
+                            </div>
+                            <h4 class="font-semibold text-sm text-slate-900">${task.title}</h4>
+                            <p class="text-xs text-slate-500">ความคืบหน้าขั้นตอนย่อย: ${subDone}/${subTotal} • ความหนัก ${task.effort} แต้ม</p>
+                        </div>
+
+                        <div class="flex items-center gap-2 shrink-0">
+                            <button onclick="selectTaskForPomodoro('${task.id}')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-colors ${isFocusingNow ? 'bg-[#064E3B] text-[#FCD34D]' : 'bg-white border border-slate-200 text-slate-700 hover:border-[#064E3B] hover:text-[#064E3B]'}">
+                                <i data-lucide="timer" class="w-3.5 h-3.5"></i>
+                                <span>${isFocusingNow ? 'กำลังจับเวลา' : 'โฟกัสงานนี้'}</span>
+                            </button>
+                            <button onclick="markTaskDoneFromFocus('${task.id}')" class="p-2 rounded-xl bg-teal-50 hover:bg-teal-600 text-teal-700 hover:text-white border border-teal-200 transition-colors" title="ทำเสร็จแล้ว">
+                                <i data-lucide="check" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        function selectTaskForPomodoro(taskId) {
+            const task = tasks.find(t => t.id === taskId);
+            if (!task) return;
+            pomoActiveTaskId = taskId;
+            document.getElementById('pomo-active-task-title').textContent = `${task.code}: ${task.title}`;
+            renderFocusView();
+            showToast(`เลือก "${task.code}" เข้าสู่โหมดโฟกัส Pomodoro`);
+        }
+
+        function markTaskDoneFromFocus(taskId) {
+            const task = tasks.find(t => t.id === taskId);
+            if (!task) return;
+            task.status = 'done';
+            task.isTodayFocus = false;
+            if (task.subtasks) task.subtasks.forEach(s => s.done = true);
+            saveTasksToStorage();
+            renderAllViews([task.id]);
+            showToast(`🎉 ยอดเยี่ยม! ปิดงาน "${task.code}" เรียบร้อยแล้ว`);
+        }
+
+        function setPomodoroMode(minutes) {
+            clearInterval(pomoInterval);
+            pomoInterval = null;
+            pomoInitialSeconds = minutes * 60;
+            pomoSeconds = pomoInitialSeconds;
+            updatePomodoroDisplay();
+            document.getElementById('pomo-btn-text').textContent = 'เริ่มจับเวลา';
+
+            const btn25 = document.getElementById('pomo-mode-25');
+            const btn5 = document.getElementById('pomo-mode-5');
+            if (minutes === 25) {
+                btn25.className = 'px-2.5 py-1 rounded-lg bg-[#F59E0B] text-slate-950 font-semibold';
+                btn5.className = 'px-2.5 py-1 rounded-lg bg-emerald-950/60 text-emerald-200 hover:text-white';
+                document.getElementById('pomo-status-label').textContent = 'โหมดโฟกัส 25 นาที ลุยงานทีละชิ้นแบบไม่วอกแวก';
+            } else {
+                btn5.className = 'px-2.5 py-1 rounded-lg bg-[#F59E0B] text-slate-950 font-semibold';
+                btn25.className = 'px-2.5 py-1 rounded-lg bg-emerald-950/60 text-emerald-200 hover:text-white';
+                document.getElementById('pomo-status-label').textContent = 'โหมดพักสายตา 5 นาที ผ่อนคลายสมอง';
+            }
+        }
+
+        function togglePomodoro() {
+            if (pomoInterval) {
+                clearInterval(pomoInterval);
+                pomoInterval = null;
+                document.getElementById('pomo-btn-text').textContent = 'ทำต่อ';
+                document.getElementById('pomo-status-label').textContent = 'หยุดจับเวลาชั่วคราว';
+            } else {
+                document.getElementById('pomo-btn-text').textContent = 'หยุดชั่วคราว';
+                document.getElementById('pomo-status-label').textContent = 'กำลังจับเวลาโฟกัส... สู้ๆ!';
+                pomoInterval = setInterval(() => {
+                    if (pomoSeconds > 0) {
+                        pomoSeconds--;
+                        updatePomodoroDisplay();
+                    } else {
+                        clearInterval(pomoInterval);
+                        pomoInterval = null;
+                        document.getElementById('pomo-btn-text').textContent = 'เริ่มใหม่';
+                        showToast('⏰ หมดเวลา Pomodoro รอบนี้แล้ว! พักสายตาสักครู่ครับ');
+                    }
+                }, 1000);
+            }
+        }
+
+        function resetPomodoro() {
+            clearInterval(pomoInterval);
+            pomoInterval = null;
+            pomoSeconds = pomoInitialSeconds;
+            updatePomodoroDisplay();
+            document.getElementById('pomo-btn-text').textContent = 'เริ่มจับเวลา';
+            document.getElementById('pomo-status-label').textContent = 'รีเซ็ตเวลาพร้อมเริ่มต้นใหม่';
+        }
+
+        function updatePomodoroDisplay() {
+            const mins = String(Math.floor(pomoSeconds / 60)).padStart(2, '0');
+            const secs = String(pomoSeconds % 60).padStart(2, '0');
+            document.getElementById('pomo-display').textContent = `${mins}:${secs}`;
+        }
+
+        // ==================== VIEW 3: TIMELINE ====================
+        function renderTimeline() {
+            const container = document.getElementById('timeline-container');
+            const sortedTasks = [...tasks].sort((a, b) => new Date(a.dueDate) - new Date(b.dueDate));
+
+            // 14-day window starting 2026-12-01
+            const baseDate = new Date('2026-12-01T00:00:00');
+            const days = Array.from({ length: 14 }, (_, i) => {
+                const d = new Date(baseDate);
+                d.setDate(baseDate.getDate() + i);
+                return `${d.getDate()} ธ.ค.`;
+            });
+
+            const barColors = {
+                backlog: 'bg-slate-300 text-slate-800',
+                inprogress: 'bg-[#059669] text-white',
+                waiting: 'bg-[#F59E0B] text-slate-950',
+                done: 'bg-teal-600 text-white'
+            };
+
+            let html = `<div class="min-w-[880px]">
+                <div class="grid grid-cols-12 border-b border-slate-200 pb-2.5 text-xs font-semibold text-slate-500">
+                    <div class="col-span-4 px-2">รายการงานส่วนตัว (เรียงตามเดดไลน์)</div>
+                    <div class="col-span-8 grid grid-cols-[repeat(14,minmax(0,1fr))] text-center">
+                        ${days.map((d, idx) => `<div class="text-[10px] ${idx === 1 ? 'text-[#064E3B] font-bold underline' : 'text-slate-500'}">${idx + 1}</div>`).join('')}
+                    </div>
+                </div>
+                <div class="divide-y divide-slate-100 mt-1">`;
+
+            sortedTasks.forEach(task => {
+                const due = new Date(task.dueDate + 'T00:00:00');
+                let endCol = Math.round((due - baseDate) / (1000 * 60 * 60 * 24)) + 1;
+                endCol = Math.max(1, Math.min(14, endCol));
+                const span = Math.min(endCol, Math.max(2, Math.ceil(task.effort / 2)));
+                const startCol = Math.max(1, endCol - span + 1);
+                const deadline = getDeadlineInfo(task.dueDate, task.status);
+
+                html += `
+                    <div onclick="openTaskModal('${task.id}')" class="grid grid-cols-12 items-center py-2.5 hover:bg-emerald-50/40 cursor-pointer transition-colors rounded-lg">
+                        <div class="col-span-4 px-2 pr-3">
+                            <div class="flex items-center gap-1.5 truncate">
+                                <span class="text-[11px] font-mono font-semibold text-slate-400">${task.code}</span>
+                                <span class="text-xs font-medium text-slate-800 truncate">${task.title}</span>
+                            </div>
+                            <div class="flex items-center gap-2 mt-0.5 text-[10px] text-slate-400">
+                                <span>${task.category}</span>
+                                <span>•</span>
+                                <span class="${deadline.style}">${deadline.text}</span>
+                            </div>
+                        </div>
+                        <div class="col-span-8 grid grid-cols-[repeat(14,minmax(0,1fr))] gap-0.5 items-center h-7 bg-slate-50/90 rounded-lg px-1">
+                            <div style="grid-column: ${startCol} / span ${span};" class="h-5 rounded-md ${barColors[task.status]} px-2 flex items-center justify-between text-[10px] font-medium shadow-2xs truncate">
+                                <span class="truncate">${getStatusLabel(task.status)}</span>
+                                <span class="ml-1 opacity-85">${task.effort}pt</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            html += `</div></div>`;
+            container.innerHTML = html;
+        }
+
+        // ==================== VIEW 4: PROGRESS STATS ====================
+        function renderStats() {
+            const total = tasks.length;
+            const doneCount = tasks.filter(t => t.status === 'done').length;
+            const completionRate = total > 0 ? Math.round((doneCount / total) * 100) : 0;
+
+            const totalEffort = tasks.reduce((s, t) => s + Number(t.effort || 0), 0);
+            const doneEffort = tasks.filter(t => t.status === 'done').reduce((s, t) => s + Number(t.effort || 0), 0);
+            const inProgressCount = tasks.filter(t => t.status === 'inprogress').length;
+
+            document.getElementById('stats-kpi-grid').innerHTML = `
+                <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+                    <p class="text-xs text-slate-500">อัตราความสำเร็จ (Completion Rate)</p>
+                    <div class="flex items-end justify-between mt-2">
+                        <span class="font-heading font-bold text-3xl text-[#064E3B]">${completionRate}%</span>
+                        <span class="text-xs font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">${doneCount}/${total} งาน</span>
+                    </div>
+                </div>
+                <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+                    <p class="text-xs text-slate-500">แต้ม Effort ที่ทำสำเร็จแล้ว</p>
+                    <div class="flex items-end justify-between mt-2">
+                        <span class="font-heading font-bold text-3xl text-amber-600">${doneEffort} <span class="text-sm font-normal text-slate-400">/ ${totalEffort} pt</span></span>
+                        <i data-lucide="award" class="w-6 h-6 text-amber-500"></i>
+                    </div>
+                </div>
+                <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+                    <p class="text-xs text-slate-500">งานที่กำลังโฟกัส (In Progress)</p>
+                    <div class="flex items-end justify-between mt-2">
+                        <span class="font-heading font-bold text-3xl text-slate-800">${inProgressCount} <span class="text-sm font-normal text-slate-400">/ 3 WIP</span></span>
+                        <i data-lucide="activity" class="w-6 h-6 text-emerald-600"></i>
+                    </div>
+                </div>
+                <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+                    <p class="text-xs text-slate-500">งานค้างใน Backlog</p>
+                    <div class="flex items-end justify-between mt-2">
+                        <span class="font-heading font-bold text-3xl text-slate-700">${tasks.filter(t => t.status === 'backlog').length} <span class="text-sm font-normal text-slate-400">ชิ้น</span></span>
+                        <i data-lucide="layers" class="w-6 h-6 text-slate-400"></i>
+                    </div>
+                </div>
+            `;
+
+            // Category Bars
+            const categories = ['งานประจำ/RPA', 'โปรเจกต์ส่วนตัว', 'เรียนรู้/พัฒนาตัวเอง', 'ธุระทั่วไป'];
+            document.getElementById('stats-category-bars').innerHTML = categories.map(cat => {
+                const catTasks = tasks.filter(t => t.category === cat);
+                const catDone = catTasks.filter(t => t.status === 'done').length;
+                const pct = catTasks.length > 0 ? Math.round((catDone / catTasks.length) * 100) : 0;
+                return `
+                    <div class="space-y-1.5">
+                        <div class="flex items-center justify-between text-xs">
+                            <span class="font-medium text-slate-700">${cat}</span>
+                            <span class="text-slate-500">${catDone}/${catTasks.length} งาน (${pct}%)</span>
+                        </div>
+                        <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                            <div class="h-full bg-[#064E3B] rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // Status Effort Breakdown
+            const statusList = [
+                { key: 'done', label: 'เสร็จสิ้น (Done)', color: 'bg-teal-600' },
+                { key: 'waiting', label: 'รอตรวจสอบ/รอผล (Waiting)', color: 'bg-[#F59E0B]' },
+                { key: 'inprogress', label: 'กำลังทำ (In Progress)', color: 'bg-[#059669]' },
+                { key: 'backlog', label: 'งานรอทำ (Backlog)', color: 'bg-slate-400' }
+            ];
+            document.getElementById('stats-status-breakdown').innerHTML = statusList.map(st => {
+                const stEffort = tasks.filter(t => t.status === st.key).reduce((s, t) => s + Number(t.effort || 0), 0);
+                const pct = totalEffort > 0 ? Math.round((stEffort / totalEffort) * 100) : 0;
+                return `
+                    <div class="space-y-1.5">
+                        <div class="flex items-center justify-between text-xs">
+                            <span class="font-medium text-slate-700">${st.label}</span>
+                            <span class="font-semibold text-slate-800">${stEffort} แต้ม (${pct}%)</span>
+                        </div>
+                        <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                            <div class="h-full ${st.color} rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        // ==================== TASK MODAL (CREATE / EDIT / SUBTASKS / DELETE) ====================
+        function openTaskModal(taskId = null, defaultStatus = 'backlog') {
+            const modal = document.getElementById('task-modal');
+            const deleteBtn = document.getElementById('delete-task-btn');
+
+            if (taskId) {
+                const task = tasks.find(t => t.id === taskId);
+                if (!task) return;
+                document.getElementById('task-id').value = task.id;
+                document.getElementById('modal-task-code').textContent = task.code;
+                document.getElementById('modal-title').textContent = 'แก้ไขรายละเอียดงาน';
+                document.getElementById('task-title-input').value = task.title;
+                document.getElementById('task-desc-input').value = task.description || '';
+                document.getElementById('task-status-input').value = task.status;
+                document.getElementById('task-category-input').value = task.category;
+                document.getElementById('task-priority-input').value = task.priority;
+                document.getElementById('task-due-input').value = task.dueDate;
+                document.getElementById('task-effort-input').value = task.effort;
+                document.getElementById('task-notes-input').value = task.notes || '';
+
+                modalSubtasks = JSON.parse(JSON.stringify(task.subtasks || []));
+                deleteBtn.classList.remove('hidden');
+            } else {
+                const nextNum = String(tasks.length + 1).padStart(2, '0');
+                document.getElementById('task-id').value = '';
+                document.getElementById('modal-task-code').textContent = `TASK-${nextNum}`;
+                document.getElementById('modal-title').textContent = 'สร้างงานส่วนตัวใหม่';
+                document.getElementById('task-title-input').value = '';
+                document.getElementById('task-desc-input').value = '';
+                document.getElementById('task-status-input').value = defaultStatus;
+                document.getElementById('task-category-input').value = 'งานประจำ/RPA';
+                document.getElementById('task-priority-input').value = 'Medium';
+                document.getElementById('task-due-input').value = '2026-12-06';
+                document.getElementById('task-effort-input').value = '3';
+                document.getElementById('task-notes-input').value = '';
+
+                modalSubtasks = [];
+                deleteBtn.classList.add('hidden');
+            }
+
+            renderModalSubtasks();
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeTaskModal() {
+            const modal = document.getElementById('task-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function renderModalSubtasks() {
+            const list = document.getElementById('modal-subtasks-list');
+            const doneCount = modalSubtasks.filter(s => s.done).length;
+            document.getElementById('modal-subtask-progress').textContent = `${doneCount}/${modalSubtasks.length} เสร็จแล้ว`;
+
+            if (modalSubtasks.length === 0) {
+                list.innerHTML = `<p class="text-xs text-slate-400 italic py-1">ยังไม่มีเช็กลิสต์ย่อย สามารถเพิ่มขั้นตอนด้านล่างได้</p>`;
+                return;
+            }
+
+            list.innerHTML = modalSubtasks.map((sub, idx) => `
+                <div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200/80 rounded-lg px-3 py-1.5 text-xs">
+                    <label class="flex items-center gap-2 cursor-pointer flex-1">
+                        <input type="checkbox" ${sub.done ? 'checked' : ''} onchange="toggleModalSubtask(${idx})" class="rounded text-[#064E3B] focus:ring-emerald-500">
+                        <span class="${sub.done ? 'line-through text-slate-400' : 'text-slate-700'}">${sub.text}</span>
+                    </label>
+                    <button type="button" onclick="removeModalSubtask(${idx})" class="text-slate-400 hover:text-rose-600 p-0.5">
+                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function toggleModalSubtask(idx) {
+            modalSubtasks[idx].done = !modalSubtasks[idx].done;
+            renderModalSubtasks();
+        }
+
+        function removeModalSubtask(idx) {
+            modalSubtasks.splice(idx, 1);
+            renderModalSubtasks();
+        }
+
+        function addSubtaskInModal() {
+            const input = document.getElementById('new-subtask-input');
+            const text = input.value.trim();
+            if (!text) return;
+            modalSubtasks.push({ text, done: false });
+            input.value = '';
+            renderModalSubtasks();
+        }
+
+        function saveTask(e) {
+            e.preventDefault();
+            const id = document.getElementById('task-id').value;
+            const title = document.getElementById('task-title-input').value.trim();
+            const description = document.getElementById('task-desc-input').value.trim();
+            const status = document.getElementById('task-status-input').value;
+            const category = document.getElementById('task-category-input').value;
+            const priority = document.getElementById('task-priority-input').value;
+            const dueDate = document.getElementById('task-due-input').value;
+            const effort = Number(document.getElementById('task-effort-input').value) || 3;
+            const notes = document.getElementById('task-notes-input').value.trim();
+
+            if (id) {
+                const task = tasks.find(t => t.id === id);
+                if (task) {
+                    task.title = title;
+                    task.description = description;
+                    task.status = status;
+                    task.category = category;
+                    task.priority = priority;
+                    task.dueDate = dueDate;
+                    task.effort = effort;
+                    task.notes = notes;
+                    task.subtasks = modalSubtasks;
+                    showToast(`บันทึกการแก้ไข "${task.code}" เรียบร้อยแล้ว`);
+                }
+            } else {
+                const newTask = {
+                    id: 't-' + Date.now(),
+                    code: document.getElementById('modal-task-code').textContent,
+                    title,
+                    description,
+                    status,
+                    category,
+                    priority,
+                    dueDate,
+                    effort,
+                    isTodayFocus: status === 'inprogress',
+                    notes,
+                    subtasks: modalSubtasks
+                };
+                tasks.unshift(newTask);
+                showToast(`เพิ่มงานใหม่ "${newTask.code}" ลงบอร์ดแล้ว`);
+            }
+
+            saveTasksToStorage();
+            closeTaskModal();
+            renderAllViews();
+        }
+
+        function deleteCurrentTask() {
+            const id = document.getElementById('task-id').value;
+            if (!id) return;
+            const idx = tasks.findIndex(t => t.id === id);
+            if (idx !== -1) {
+                const code = tasks[idx].code;
+                tasks.splice(idx, 1);
+                saveTasksToStorage();
+                closeTaskModal();
+                renderAllViews();
+                showToast(`ลบงาน "${code}" เรียบร้อยแล้ว`);
+            }
+        }
+
+        // ==================== TOAST NOTIFICATION ====================
+        function showToast(message) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = 'bg-[#064E3B] text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg border border-emerald-700 flex items-center gap-2.5';
+            toast.innerHTML = `<i data-lucide="check-circle-2" class="w-4 h-4 text-[#FCD34D] shrink-0"></i><span>${message}</span>`;
+            container.appendChild(toast);
+            lucide.createIcons();
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'transition-opacity', 'duration-300');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
